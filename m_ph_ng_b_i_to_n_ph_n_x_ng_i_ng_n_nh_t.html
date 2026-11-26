@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Bài Toán Phản Xạ - Đường Đi Ngắn Nhất</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tải MathJax để hiển thị công thức toán học chuẩn đẹp -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Tùy chỉnh thanh trượt */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        /* Tùy chỉnh Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #2563eb;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #2563eb;
+        }
+        canvas {
+            touch-action: none; /* Ngăn cuộn trang khi chạm kéo trên canvas */
+            cursor: default;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Thanh tiêu đề (Header) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-blue-600">Nhóm 4 • Phép Biến Hình Trong Tối Ưu Hóa</span>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Bài 2: Bài Toán Phản Xạ (Đường Đi Ngắn Nhất)</h1>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+                <button id="btnReset" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Đặt lại vị trí
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Đề bài tóm tắt -->
+        <div class="bg-blue-50/80 border border-blue-200/80 rounded-2xl p-4 mb-6 flex items-start gap-3.5">
+            <div class="p-2 bg-blue-100 text-blue-700 rounded-xl shrink-0 mt-0.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+            </div>
+            <div class="text-sm sm:text-base text-slate-800">
+                <strong class="font-semibold text-blue-900">Đề bài:</strong> Cho hai điểm $A, B$ nằm cùng phía so với đường thẳng $d$. Tìm điểm $M \in d$ sao cho tổng khoảng cách $AM + MB$ đạt giá trị nhỏ nhất <em>(Sử dụng phép đối xứng trục — Bài toán ánh sáng phản xạ)</em>.
+            </div>
+        </div>
+
+        <!-- Lưới giao diện 2 cột trên màn hình lớn -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- CỘT TRÁI (7/12): Khu vực Canvas mô phỏng + Bảng điều khiển nhanh -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                
+                <!-- Khung Canvas -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative">
+                    <!-- Thanh trạng thái trên cùng của Canvas -->
+                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span>Kéo thả trực tiếp các điểm <strong>A</strong>, <strong>B</strong> và <strong>M</strong> trên hình</span>
+                        </div>
+                        <div id="statusBadge" class="px-2.5 py-1 rounded-full font-medium bg-slate-200 text-slate-700 transition-colors">
+                            Đang khảo sát vị trí M
+                        </div>
+                    </div>
+
+                    <!-- Vùng chứa Canvas đáp ứng kích thước -->
+                    <div id="canvasWrapper" class="relative w-full h-[380px] sm:h-[460px] bg-white select-none">
+                        <canvas id="simCanvas" class="w-full h-full block"></canvas>
+
+                        <!-- Thông báo nổi (Toast) khi tìm thấy M0 -->
+                        <div id="toastMessage" class="pointer-events-none opacity-0 transform translate-y-2 transition-all duration-300 absolute bottom-4 left-1/2 -translate-x-1/2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 text-sm font-medium whitespace-nowrap z-10">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                            </svg>
+                            <span>Đã đạt cực tiểu! $M \equiv M_0$ (Thẳng hàng $A', M, B$)</span>
+                        </div>
+                    </div>
+
+                    <!-- Thanh điều khiển vị trí M và nút Tối ưu hóa -->
+                    <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+                        <div class="flex-grow flex flex-col gap-1.5">
+                            <div class="flex justify-between text-xs font-semibold text-slate-700">
+                                <span>Trượt điểm $M$ dọc đường thẳng $d$:</span>
+                                <span id="coordMText" class="font-mono text-blue-600">x = 0.00</span>
+                            </div>
+                            <input type="range" id="sliderM" min="0" max="1000" value="500" class="w-full">
+                        </div>
+
+                        <button id="btnOptimize" class="px-5 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2 shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            Tìm vị trí tối ưu ($M_0$)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bảng Số liệu thời gian thực -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3.5 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        Số liệu đo đạc thời gian thực (đơn vị: cm)
+                    </h2>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <!-- Độ dài AM -->
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="text-xs text-slate-500 font-medium mb-1">Đoạn $AM$ ($= A'M$)</div>
+                            <div id="valAM" class="text-lg sm:text-xl font-bold text-blue-600 font-mono">0.00</div>
+                        </div>
+
+                        <!-- Độ dài MB -->
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="text-xs text-slate-500 font-medium mb-1">Đoạn $MB$</div>
+                            <div id="valMB" class="text-lg sm:text-xl font-bold text-blue-600 font-mono">0.00</div>
+                        </div>
+
+                        <!-- Tổng AM + MB -->
+                        <div id="cardTotal" class="p-3 rounded-xl bg-amber-50 border border-amber-200 transition-colors">
+                            <div class="text-xs text-amber-800 font-semibold mb-1">Tổng $AM + MB$</div>
+                            <div id="valTotal" class="text-lg sm:text-xl font-bold text-amber-700 font-mono">0.00</div>
+                        </div>
+
+                        <!-- Giá trị nhỏ nhất A'B -->
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <div class="text-xs text-emerald-800 font-semibold mb-1">Cực tiểu $\min = A'B$</div>
+                            <div id="valMin" class="text-lg sm:text-xl font-bold text-emerald-700 font-mono">0.00</div>
+                        </div>
+                    </div>
+
+                    <!-- Thanh so sánh trực quan bất đẳng thức -->
+                    <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+                        <div class="flex items-center gap-2 text-slate-700">
+                            <span>Bất đẳng thức tam giác:</span>
+                            <span id="inequalityDisplay" class="font-mono font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">
+                                AM + MB > A'B
+                            </span>
+                        </div>
+                        <div id="angleReadout" class="hidden text-purple-700 font-medium bg-purple-50 px-3 py-1 rounded-lg border border-purple-200">
+                            Góc tới $i = 0^\circ$ • Góc phản xạ $i' = 0^\circ$
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI (5/12): Tùy chọn hiển thị + Lời giải toán học & Vật lý -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- Bảng Tùy chọn hiển thị (Toggles) -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3.5 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                        </svg>
+                        Lớp hiển thị trực quan
+                    </h2>
+
+                    <div class="space-y-3">
+                        <!-- Toggle 1: Điểm đối xứng A' -->
+                        <label class="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
+                            <div class="flex items-center gap-3">
+                                <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-800">Điểm đối xứng $A'$ & đoạn $A'M$</div>
+                                    <div class="text-xs text-slate-500">Lấy $A'$ đối xứng với $A$ qua đường thẳng $d$</div>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="chkSymmetry" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
+                        </label>
+
+                        <!-- Toggle 2: Đường nối tối ưu A'B -->
+                        <label class="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
+                            <div class="flex items-center gap-3">
+                                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-800">Đoạn thẳng nối trực tiếp $A'B$</div>
+                                    <div class="text-xs text-slate-500">Xác định giao điểm tối ưu $M_0 = A'B \cap d$</div>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="chkOptimalLine" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
+                        </label>
+
+                        <!-- Toggle 3: Chế độ Vật lý (Ánh sáng phản xạ) -->
+                        <label class="flex items-center justify-between p-2.5 rounded-xl bg-purple-50/50 hover:bg-purple-50 border border-purple-200/70 cursor-pointer transition">
+                            <div class="flex items-center gap-3">
+                                <span class="w-3 h-3 rounded-full bg-purple-600"></span>
+                                <div>
+                                    <div class="text-sm font-semibold text-purple-950">Chế độ vật lý (Ánh sáng phản xạ)</div>
+                                    <div class="text-xs text-purple-700">Hiển thị pháp tuyến $MN$, góc tới $i$ & góc phản xạ $i'$</div>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="chkPhysics" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 cursor-pointer">
+                        </label>
+
+                        <!-- Toggle 4: Lưới tọa độ -->
+                        <label class="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
+                            <div class="flex items-center gap-3">
+                                <span class="w-3 h-3 rounded-full bg-slate-400"></span>
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-800">Lưới tọa độ & thước đo</div>
+                                    <div class="text-xs text-slate-500">Hỗ trợ ước lượng khoảng cách trực quan</div>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="chkGrid" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Lời giải Toán học & Liên hệ Vật lý -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                            Lời giải chi tiết & Cơ sở lý thuyết
+                        </h2>
+                    </div>
+
+                    <!-- Phần 1: Giải bằng Hình học -->
+                    <div class="space-y-2.5 text-sm text-slate-700 leading-relaxed">
+                        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-xs flex items-center justify-center font-bold">1</span>
+                            Phương pháp Phép đối xứng trục
+                        </h3>
+                        <p>
+                            Lấy điểm $A'$ đối xứng với $A$ qua đường thẳng $d$ (khi đó $d$ là đường trung trực của đoạn $AA'$).
+                        </p>
+                        <p>
+                            Với mọi điểm $M \in d$, theo tính chất đường trung trực ta luôn có:
+                            $$AM = A'M$$
+                        </p>
+                        <p>
+                            Do đó, tổng độ dài đường đi là:
+                            $$AM + MB = A'M + MB$$
+                        </p>
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+                            <p class="font-medium text-slate-800 mb-1">Áp dụng bất đẳng thức tam giác cho bộ ba điểm $A', M, B$:</p>
+                            <p class="text-center font-semibold text-blue-700">
+                                $$A'M + MB \ge A'B$$
+                            </p>
+                            <p class="text-xs text-slate-600 mt-1">
+                                Vì $A, B$ nằm cùng phía đối với $d$ nên $A', B$ nằm khác phía đối với $d$. Đoạn thẳng $A'B$ luôn cắt $d$ tại một điểm duy nhất $M_0$.
+                            </p>
+                        </div>
+                        <p>
+                            <strong>Kết luận:</strong> Dấu đẳng thức "$=$" xảy ra khi và chỉ khi $A', M, B$ thẳng hàng, tức là $M \equiv M_0 = A'B \cap d$. Khi đó $(AM + MB)_{\min} = A'B$.
+                        </p>
+                    </div>
+
+                    <!-- Phần 2: Liên hệ Vật lý -->
+                    <div class="pt-3 border-t border-slate-100 space-y-2 text-sm text-slate-700 leading-relaxed">
+                        <h3 class="font-bold text-purple-900 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-purple-100 text-purple-700 text-xs flex items-center justify-center font-bold">2</span>
+                            Liên hệ Vật lý: Định luật phản xạ ánh sáng
+                        </h3>
+                        <p>
+                            Xem đường thẳng $d$ là một <strong>gương phẳng</strong>. Theo nguyên lý Fermat, tia sáng truyền từ nguồn $A$, phản xạ trên gương tại $M$ rồi đi tới $B$ sẽ chọn con đường có thời gian (và quãng đường) <strong>ngắn nhất</strong>.
+                        </p>
+                        <p>
+                            Tại vị trí tối ưu $M_0$, gọi $M_0N \perp d$ là pháp tuyến của gương. Ta có:
+                            $$\widehat{AM_0N} = \widehat{BM_0N} \quad (\text{hay } i = i')$$
+                            Nghĩa là <strong>góc tới bằng góc phản xạ</strong>, và $A'$ chính là <strong>ảnh ảo</strong> của nguồn sáng $A$ tạo bởi gương phẳng!
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Chân trang -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+            Mô hình tương tác trực quan Toán học & Vật lý • Bài toán Phản xạ (Đường đi ngắn nhất)
+        </div>
+    </footer>
+
+    <!-- Mã JavaScript xử lý mô phỏng Canvas 2D và tương tác -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d');
+            const wrapper = document.getElementById('canvasWrapper');
+
+            // Các phần tử UI
+            const sliderM = document.getElementById('sliderM');
+            const btnOptimize = document.getElementById('btnOptimize');
+            const btnReset = document.getElementById('btnReset');
+            const toastMessage = document.getElementById('toastMessage');
+            const statusBadge = document.getElementById('statusBadge');
+
+            // Checkboxes
+            const chkSymmetry = document.getElementById('chkSymmetry');
+            const chkOptimalLine = document.getElementById('chkOptimalLine');
+            const chkPhysics = document.getElementById('chkPhysics');
+            const chkGrid = document.getElementById('chkGrid');
+
+            // Outputs số liệu
+            const valAM = document.getElementById('valAM');
+            const valMB = document.getElementById('valMB');
+            const valTotal = document.getElementById('valTotal');
+            const valMin = document.getElementById('valMin');
+            const cardTotal = document.getElementById('cardTotal');
+            const inequalityDisplay = document.getElementById('inequalityDisplay');
+            const coordMText = document.getElementById('coordMText');
+            const angleReadout = document.getElementById('angleReadout');
+
+            // Hệ số quy đổi pixel sang cm (40px = 1cm)
+            const PIXELS_PER_CM = 40;
+
+            // Trạng thái mô hình (tọa độ lưu theo tỷ lệ hoặc pixel thực tế)
+            let width = 0;
+            let height = 0;
+            let lineY = 0; // Tung độ đường thẳng d
+
+            // Tọa độ các điểm A, B, M (tính bằng pixel trên Canvas)
+            const state = {
+                A: { x: 0, y: 0, label: 'A', color: '#2563eb' },
+                B: { x: 0, y: 0, label: 'B', color: '#2563eb' },
+                M: { x: 0, y: 0, label: 'M', color: '#dc2626' },
+                dragging: null, // 'A', 'B', 'M', hoặc null
+                hovering: null,
+                animating: false,
+                initialized: false
+            };
+
+            // Khởi tạo hoặc cập nhật kích thước Canvas sắc nét (Retina/HiDPI)
+            function resizeCanvas() {
+                const rect = wrapper.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                
+                const prevWidth = width || rect.width;
+                const prevHeight = height || rect.height;
+
+                width = rect.width;
+                height = rect.height;
+
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                // Đường thẳng d nằm ở khoảng 56% chiều cao canvas (để chừa không gian phía dưới cho ảnh đối xứng A')
+                const newLineY = Math.round(height * 0.56);
+
+                if (!state.initialized) {
+                    lineY = newLineY;
+                    resetPositions();
+                    state.initialized = true;
+                } else {
+                    // Giữ tỷ lệ vị trí khi thay đổi kích thước màn hình
+                    const scaleX = width / prevWidth;
+                    const dyLine = newLineY - lineY;
+
+                    state.A.x = clamp(state.A.x * scaleX, 30, width - 30);
+                    state.A.y = clamp(state.A.y + dyLine, 30, newLineY - 25);
+
+                    state.B.x = clamp(state.B.x * scaleX, 30, width - 30);
+                    state.B.y = clamp(state.B.y + dyLine, 30, newLineY - 25);
+
+                    state.M.x = clamp(state.M.x * scaleX, 20, width - 20);
+                    state.M.y = newLineY;
+
+                    lineY = newLineY;
+                }
+
+                syncSliderFromM();
+                draw();
+            }
+
+            // Đặt lại vị trí mặc định đẹp mắt
+            function resetPositions() {
+                state.animating = false;
+                state.A.x = Math.round(width * 0.25);
+                state.A.y = Math.round(lineY - height * 0.34);
+
+                state.B.x = Math.round(width * 0.78);
+                state.B.y = Math.round(lineY - height * 0.24);
+
+                state.M.x = Math.round(width * 0.58);
+                state.M.y = lineY;
+
+                syncSliderFromM();
+                draw();
+            }
+
+            function clamp(val, min, max) {
+                return Math.max(min, Math.min(max, val));
+            }
+
+            // Tính tọa độ điểm đối xứng A' của A qua đường thẳng y = lineY
+            function getSymmetricA() {
+                return {
+                    x: state.A.x,
+                    y: 2 * lineY - state.A.y
+                };
+            }
+
+            // Tính giao điểm tối ưu M0 của A'B và đường thẳng y = lineY
+            function getOptimalM0() {
+                const A_prime = getSymmetricA();
+                const B = state.B;
+                // Phương trình đường thẳng qua A'(x1, y1) và B(x2, y2) tại y = lineY:
+                // t = (lineY - y1) / (y2 - y1)
+                const denom = B.y - A_prime.y;
+                if (Math.abs(denom) < 1e-6) return { x: state.M.x, y: lineY };
+                const t = (lineY - A_prime.y) / denom;
+                const x0 = A_prime.x + t * (B.x - A_prime.x);
+                return { x: x0, y: lineY };
+            }
+
+            // Đồng bộ thanh trượt với vị trí M.x
+            function syncSliderFromM() {
+                const margin = 20;
+                const usableWidth = Math.max(1, width - 2 * margin);
+                const ratio = clamp((state.M.x - margin) / usableWidth, 0, 1);
+                sliderM.value = Math.round(ratio * 1000);
+            }
+
+            // Đồng bộ M.x từ thanh trượt
+            function syncMFromSlider() {
+                state.animating = false;
+                const margin = 20;
+                const usableWidth = Math.max(1, width - 2 * margin);
+                const ratio = parseFloat(sliderM.value) / 1000;
+                state.M.x = margin + ratio * usableWidth;
+                draw();
+            }
+
+            // Khoảng cách Euclid (pixel)
+            function dist(p1, p2) {
+                return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            }
+
+            // Cập nhật bảng số liệu thời gian thực
+            function updateMetrics() {
+                const A_prime = getSymmetricA();
+                const M0 = getOptimalM0();
+
+                const dAM = dist(state.A, state.M) / PIXELS_PER_CM;
+                const dMB = dist(state.M, state.B) / PIXELS_PER_CM;
+                const dTotal = dAM + dMB;
+                const dMin = dist(A_prime, state.B) / PIXELS_PER_CM;
+
+                valAM.textContent = dAM.toFixed(2);
+                valMB.textContent = dMB.toFixed(2);
+                valTotal.textContent = dTotal.toFixed(2);
+                valMin.textContent = dMin.toFixed(2);
+
+                // Tọa độ tương đối của M so với tâm canvas
+                const relX = ((state.M.x - width / 2) / PIXELS_PER_CM).toFixed(2);
+                coordMText.textContent = `x = ${relX} cm`;
+
+                // Kiểm tra xem M đã đạt tối ưu M0 chưa (sai số < 1.5 pixel)
+                const isOptimal = Math.abs(state.M.x - M0.x) < 1.5;
+
+                if (isOptimal) {
+                    cardTotal.className = 'p-3 rounded-xl bg-emerald-100 border border-emerald-400 transition-colors';
+                    valTotal.className = 'text-lg sm:text-xl font-bold text-emerald-800 font-mono';
+                    inequalityDisplay.innerHTML = `AM + MB = A'B (Đạt cực tiểu!)`;
+                    inequalityDisplay.className = 'font-mono font-semibold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800';
+                    
+                    statusBadge.textContent = '✨ Đạt giá trị nhỏ nhất (M ≡ M₀)';
+                    statusBadge.className = 'px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                } else {
+                    cardTotal.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 transition-colors';
+                    valTotal.className = 'text-lg sm:text-xl font-bold text-amber-700 font-mono';
+                    const diff = (dTotal - dMin).toFixed(2);
+                    inequalityDisplay.innerHTML = `AM + MB &gt; A'B (+${diff} cm)`;
+                    inequalityDisplay.className = 'font-mono font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800';
+
+                    statusBadge.textContent = 'Đang khảo sát vị trí M';
+                    statusBadge.className = 'px-2.5 py-1 rounded-full font-medium bg-slate-200 text-slate-700';
+                }
+
+                // Tính góc tới i và góc phản xạ i' (góc hợp bởi AM, MB với pháp tuyến hướng lên trên)
+                if (chkPhysics.checked) {
+                    angleReadout.classList.remove('hidden');
+                    // Vector từ M đến A: (Ax - Mx, Ay - My), pháp tuyến hướng lên: (0, -1)
+                    const angleIncidence = Math.abs(Math.atan2(state.A.x - state.M.x, state.M.y - state.A.y)) * (180 / Math.PI);
+                    const angleReflection = Math.abs(Math.atan2(state.B.x - state.M.x, state.M.y - state.B.y)) * (180 / Math.PI);
+                    angleReadout.innerHTML = `Góc tới $i = ${angleIncidence.toFixed(1)}^\\circ$ • Góc phản xạ $i' = ${angleReflection.toFixed(1)}^\\circ$`;
+                    if (window.MathJax && MathJax.typesetPromise) {
+                        MathJax.typesetPromise([angleReadout]).catch(() => {});
+                    }
+                } else {
+                    angleReadout.classList.add('hidden');
+                }
+            }
+
+            // Vẽ lưới tọa độ
+            function drawGrid() {
+                if (!chkGrid.checked) return;
+                ctx.save();
+                ctx.strokeStyle = '#f1f5f9';
+                ctx.lineWidth = 1;
+
+                const step = PIXELS_PER_CM; // 40px = 1cm
+                const centerX = Math.round(width / 2);
+
+                // Đường dọc từ tâm sang hai bên
+                for (let x = centerX; x < width; x += step) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+                }
+                for (let x = centerX - step; x > 0; x -= step) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+                }
+
+                // Đường ngang từ đường d lên trên và xuống dưới
+                for (let y = lineY; y < height; y += step) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+                }
+                for (let y = lineY - step; y > 0; y -= step) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Vẽ đường thẳng d (gương phẳng)
+            function drawMirrorLine() {
+                ctx.save();
+                
+                // Vùng bóng mờ phía dưới gương (nửa mặt phẳng ảo)
+                ctx.fillStyle = 'rgba(241, 245, 249, 0.55)';
+                ctx.fillRect(0, lineY, width, height - lineY);
+
+                // Đường thẳng chính d
+                ctx.beginPath();
+                ctx.moveTo(0, lineY);
+                ctx.lineTo(width, lineY);
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Vẽ các gạch chéo nhỏ biểu diễn mặt sau của gương phẳng
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.2;
+                for (let x = 10; x < width; x += 16) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, lineY);
+                    ctx.lineTo(x - 8, lineY + 9);
+                    ctx.stroke();
+                }
+
+                // Nhãn đường thẳng d
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'italic bold 16px Inter, sans-serif';
+                ctx.fillText('d', width - 24, lineY - 10);
+
+                ctx.restore();
+            }
+
+            // Vẽ cung góc và pháp tuyến cho Chế độ Vật lý
+            function drawPhysicsElements() {
+                if (!chkPhysics.checked) return;
+
+                const M = state.M;
+                const A = state.A;
+                const B = state.B;
+
+                ctx.save();
+
+                // 1. Vẽ tia pháp tuyến MN vuông góc với d tại M
+                const normalTopY = Math.max(25, M.y - 130);
+                ctx.beginPath();
+                ctx.setLineDash([5, 5]);
+                ctx.moveTo(M.x, M.y);
+                ctx.lineTo(M.x, normalTopY);
+                ctx.strokeStyle = '#7e22ce'; // Tím đậm
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Ký hiệu góc vuông tại chân pháp tuyến
+                const sq = 10;
+                ctx.beginPath();
+                ctx.moveTo(M.x + sq, M.y);
+                ctx.lineTo(M.x + sq, M.y - sq);
+                ctx.lineTo(M.x, M.y - sq);
+                ctx.strokeStyle = '#7e22ce';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                // Nhãn N trên pháp tuyến
+                ctx.fillStyle = '#7e22ce';
+                ctx.font = 'bold 13px Inter, sans-serif';
+                ctx.fillText('N', M.x + 6, normalTopY + 12);
+
+                // 2. Vẽ cung góc tới i (giữa pháp tuyến -PI/2 và tia MA)
+                const angNormal = -Math.PI / 2;
+                const angMA = Math.atan2(A.y - M.y, A.x - M.x);
+                const angMB = Math.atan2(B.y - M.y, B.x - M.x);
+
+                // Cung góc tới i
+                ctx.beginPath();
+                ctx.moveTo(M.x, M.y);
+                ctx.arc(M.x, M.y, 38, Math.min(angNormal, angMA), Math.max(angNormal, angMA));
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(147, 51, 234, 0.16)';
+                ctx.fill();
+                ctx.strokeStyle = '#9333ea';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Cung góc phản xạ i'
+                ctx.beginPath();
+                ctx.moveTo(M.x, M.y);
+                ctx.arc(M.x, M.y, 44, Math.min(angNormal, angMB), Math.max(angNormal, angMB));
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(219, 39, 119, 0.14)';
+                ctx.fill();
+                ctx.strokeStyle = '#db2777';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // 3. Vẽ mũi tên chỉ chiều truyền tia sáng (A -> M -> B)
+                drawArrowHead(A, M, '#2563eb');
+                drawArrowHead(M, B, '#2563eb');
+
+                ctx.restore();
+            }
+
+            // Hàm phụ trợ vẽ mũi tên ở giữa đoạn thẳng
+            function drawArrowHead(p1, p2, color) {
+                const midX = (p1.x + p2.x) / 2;
+                const midY = (p1.y + p2.y) / 2;
+                const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                const headLen = 10;
+
+                ctx.save();
+                ctx.translate(midX, midY);
+                ctx.rotate(angle);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-headLen, -headLen * 0.55);
+                ctx.lineTo(-headLen, headLen * 0.55);
+                ctx.closePath();
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Vẽ toàn bộ khung hình
+            function draw() {
+                ctx.clearRect(0, 0, width, height);
+
+                drawGrid();
+                drawMirrorLine();
+
+                const A = state.A;
+                const B = state.B;
+                const M = state.M;
+                const A_prime = getSymmetricA();
+                const M0 = getOptimalM0();
+
+                // 1. Vẽ phần đối xứng (A', đoạn AA', ký hiệu vuông góc & bằng nhau, đoạn A'M)
+                if (chkSymmetry.checked) {
+                    ctx.save();
+
+                    // Đoạn nối AA' nét đứt
+                    ctx.beginPath();
+                    ctx.setLineDash([5, 5]);
+                    ctx.moveTo(A.x, A.y);
+                    ctx.lineTo(A_prime.x, A_prime.y);
+                    ctx.strokeStyle = '#f97316'; // Cam
+                    ctx.lineWidth = 1.6;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Ký hiệu góc vuông tại giao điểm H của AA' và d
+                    const sq = 9;
+                    ctx.beginPath();
+                    ctx.moveTo(A.x + sq, lineY);
+                    ctx.lineTo(A.x + sq, lineY - sq);
+                    ctx.lineTo(A.x, lineY - sq);
+                    ctx.strokeStyle = '#ea580c';
+                    ctx.lineWidth = 1.3;
+                    ctx.stroke();
+
+                    // Ký hiệu hai đoạn bằng nhau HA = HA'
+                    const midTopY = (A.y + lineY) / 2;
+                    const midBotY = (A_prime.y + lineY) / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(A.x - 5, midTopY); ctx.lineTo(A.x + 5, midTopY);
+                    ctx.moveTo(A.x - 5, midBotY); ctx.lineTo(A.x + 5, midBotY);
+                    ctx.strokeStyle = '#ea580c';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    // Đoạn thẳng A'M (nét đứt màu cam)
+                    ctx.beginPath();
+                    ctx.setLineDash([6, 4]);
+                    ctx.moveTo(A_prime.x, A_prime.y);
+                    ctx.lineTo(M.x, M.y);
+                    ctx.strokeStyle = '#f97316';
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.restore();
+                }
+
+                // 2. Vẽ đường nối trực tiếp A'B (màu xanh lá nét đứt) và điểm tối ưu M0
+                if (chkOptimalLine.checked) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.setLineDash([7, 5]);
+                    ctx.moveTo(A_prime.x, A_prime.y);
+                    ctx.lineTo(B.x, B.y);
+                    ctx.strokeStyle = '#10b981'; // Xanh ngọc lục bảo
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Đánh dấu giao điểm M0 nếu nằm trong khung nhìn
+                    if (M0.x >= 0 && M0.x <= width) {
+                        ctx.beginPath();
+                        ctx.arc(M0.x, M0.y, 5, 0, Math.PI * 2);
+                        ctx.fillStyle = '#10b981';
+                        ctx.fill();
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+
+                        // Nhãn M0 (chỉ hiện rõ khi M chưa trùng M0)
+                        if (Math.abs(M.x - M0.x) > 14) {
+                            ctx.fillStyle = '#047857';
+                            ctx.font = 'bold 13px Inter, sans-serif';
+                            ctx.fillText('M₀', M0.x - 8, M0.y + 22);
+                        }
+                    }
+                    ctx.restore();
+                }
+
+                // 3. Vẽ hai đoạn đường đi chính AM và MB (màu xanh dương đậm)
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(A.x, A.y);
+                ctx.lineTo(M.x, M.y);
+                ctx.lineTo(B.x, B.y);
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 3;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+                ctx.restore();
+
+                // 4. Vẽ các yếu tố vật lý (nếu bật)
+                drawPhysicsElements();
+
+                // 5. Vẽ các điểm nút (A', A, B, M)
+                if (chkSymmetry.checked) {
+                    drawPoint(A_prime.x, A_prime.y, "A'", '#f97316', false, true);
+                }
+                drawPoint(A.x, A.y, 'A', '#2563eb', state.hovering === 'A' || state.dragging === 'A');
+                drawPoint(B.x, B.y, 'B', '#2563eb', state.hovering === 'B' || state.dragging === 'B');
+                drawPoint(M.x, M.y, 'M', '#dc2626', state.hovering === 'M' || state.dragging === 'M');
+
+                // Cập nhật số liệu trên UI
+                updateMetrics();
+            }
+
+            // Hàm vẽ một điểm tròn kèm nhãn sắc nét
+            function drawPoint(x, y, label, color, isHighlighted, isVirtual = false) {
+                ctx.save();
+
+                // Vòng hào quang khi hover hoặc kéo
+                if (isHighlighted) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 16, 0, Math.PI * 2);
+                    ctx.fillStyle = color + '33'; // Độ trong suốt 20%
+                    ctx.fill();
+                }
+
+                // Chấm tròn chính
+                ctx.beginPath();
+                ctx.arc(x, y, isVirtual ? 6.5 : 8, 0, Math.PI * 2);
+                ctx.fillStyle = isVirtual ? '#ffffff' : color;
+                ctx.fill();
+
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = isVirtual ? color : '#ffffff';
+                ctx.stroke();
+
+                // Nhãn chữ
+                ctx.font = 'bold 15px Inter, sans-serif';
+                ctx.fillStyle = '#0f172a';
+                const offsetY = label === "A'" ? 24 : (label === 'M' ? -14 : -13);
+                const offsetX = -6;
+                
+                // Viền trắng nhẹ quanh chữ để dễ đọc trên lưới
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.strokeText(label, x + offsetX, y + offsetY);
+                ctx.fillText(label, x + offsetX, y + offsetY);
+
+                ctx.restore();
+            }
+
+            // --- XỬ LÝ TƯƠNG TÁC CHUỘT & CẢM ỨNG ---
+
+            function getPointerPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            }
+
+            function findHitTarget(pos) {
+                const hitRadius = 24; // Vùng chạm rộng rãi cho cả màn hình cảm ứng
+                const targets = [
+                    { id: 'M', pt: state.M },
+                    { id: 'A', pt: state.A },
+                    { id: 'B', pt: state.B }
+                ];
+                for (const t of targets) {
+                    if (dist(pos, t.pt) <= hitRadius) {
+                        return t.id;
+                    }
+                }
+                return null;
+            }
+
+            function onPointerDown(e) {
+                const pos = getPointerPos(e);
+                const target = findHitTarget(pos);
+                if (target) {
+                    state.dragging = target;
+                    state.animating = false;
+                    canvas.style.cursor = 'grabbing';
+                    draw();
+                } else if (Math.abs(pos.y - lineY) <= 22) {
+                    // Cho phép chạm trực tiếp lên đường thẳng d để di chuyển M tới vị trí đó
+                    state.dragging = 'M';
+                    state.animating = false;
+                    state.M.x = clamp(pos.x, 20, width - 20);
+                    syncSliderFromM();
+                    draw();
+                }
+            }
+
+            function onPointerMove(e) {
+                const pos = getPointerPos(e);
+
+                if (state.dragging) {
+                    if (e.cancelable) e.preventDefault();
+                    const margin = 22;
+
+                    if (state.dragging === 'A') {
+                        state.A.x = clamp(pos.x, margin, width - margin);
+                        // Giữ A luôn nằm phía trên đường thẳng d (cùng phía với B)
+                        state.A.y = clamp(pos.y, margin, lineY - 25);
+                    } else if (state.dragging === 'B') {
+                        state.B.x = clamp(pos.x, margin, width - margin);
+                        // Giữ B luôn nằm phía trên đường thẳng d (cùng phía với A)
+                        state.B.y = clamp(pos.y, margin, lineY - 25);
+                    } else if (state.dragging === 'M') {
+                        state.M.x = clamp(pos.x, 20, width - 20);
+                        state.M.y = lineY;
+                        syncSliderFromM();
+                    }
+                    draw();
+                } else {
+                    // Thay đổi con trỏ chuột khi di qua các điểm
+                    const hit = findHitTarget(pos);
+                    if (hit !== state.hovering) {
+                        state.hovering = hit;
+                        canvas.style.cursor = hit ? 'grab' : 'default';
+                        draw();
+                    }
+                }
+            }
+
+            function onPointerUp() {
+                if (state.dragging) {
+                    state.dragging = null;
+                    canvas.style.cursor = state.hovering ? 'grab' : 'default';
+                    draw();
+                }
+            }
+
+            // Sự kiện chuột
+            canvas.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            // Sự kiện cảm ứng
+            canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+            window.addEventListener('touchmove', onPointerMove, { passive: false });
+            window.addEventListener('touchend', onPointerUp);
+
+            // Sự kiện thanh trượt và các nút điều khiển
+            sliderM.addEventListener('input', syncMFromSlider);
+
+            btnReset.addEventListener('click', () => {
+                resetPositions();
+            });
+
+            // Các nút bật tắt lớp hiển thị
+            [chkSymmetry, chkOptimalLine, chkPhysics, chkGrid].forEach(chk => {
+                chk.addEventListener('change', draw);
+            });
+
+            // Hoạt ảnh mượt mà di chuyển M về vị trí tối ưu M0
+            let toastTimeout = null;
+            btnOptimize.addEventListener('click', () => {
+                // Tự động bật hiển thị A' và A'B để người học thấy rõ cơ sở hình học
+                chkSymmetry.checked = true;
+                chkOptimalLine.checked = true;
+
+                const targetX = clamp(getOptimalM0().x, 20, width - 20);
+                const startX = state.M.x;
+                const duration = 550; // ms
+                const startTime = performance.now();
+                state.animating = true;
+
+                function animateStep(now) {
+                    if (!state.animating) return;
+                    const elapsed = now - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    // Hàm easing cubic-out mượt mà
+                    const ease = 1 - Math.pow(1 - progress, 3);
+
+                    state.M.x = startX + (targetX - startX) * ease;
+                    syncSliderFromM();
+                    draw();
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animateStep);
+                    } else {
+                        state.M.x = targetX;
+                        state.animating = false;
+                        syncSliderFromM();
+                        draw();
+                        showToast();
+                    }
+                }
+
+                requestAnimationFrame(animateStep);
+            });
+
+            function showToast() {
+                toastMessage.classList.remove('opacity-0', 'translate-y-2');
+                toastMessage.classList.add('opacity-100', 'translate-y-0');
+                if (window.MathJax && MathJax.typesetPromise) {
+                    MathJax.typesetPromise([toastMessage]).catch(() => {});
+                }
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastMessage.classList.remove('opacity-100', 'translate-y-0');
+                    toastMessage.classList.add('opacity-0', 'translate-y-2');
+                }, 3200);
+            }
+
+            // Khởi chạy ban đầu và lắng nghe thay đổi kích thước cửa sổ
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+        });
+    </script>
+</body>
+</html>
